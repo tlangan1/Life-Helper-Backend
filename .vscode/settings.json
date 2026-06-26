@@ -2,10 +2,12 @@
   "cSpell.words": [
     "errno",
     "Inno",
+    "konsole",
     "MSVC",
     "mysqlshrc",
     "pipefail",
     "pushpad",
-    "redist"
+    "redist",
+    "tabtitle"
   ]
 }
