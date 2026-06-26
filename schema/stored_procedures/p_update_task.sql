@@ -3,54 +3,79 @@ DROP PROCEDURE IF exists p_update_task;
 DELIMITER //
 CREATE PROCEDURE p_update_task(IN data JSON)
 BEGIN
-	Set @update_type = JSON_UNQUOTE(JSON_EXTRACT(data, '$.update_type'));
-	set @task_id = JSON_EXTRACT(data, '$.item_id');
-	-- this is a big deal...see the BUILDING-AND-EXTRACTING-JSON.md file for more details on why this is necessary.
-	set @user_login_id = CAST(JSON_EXTRACT(data, '$.user_login_id') AS UNSIGNED);
+    DECLARE error_message VARCHAR(255) DEFAULT '';
+    DECLARE update_type VARCHAR(50) DEFAULT '';
+    DECLARE task_id BIGINT DEFAULT NULL;
+    DECLARE user_login_id BIGINT DEFAULT NULL;
+    DECLARE user_working BOOLEAN DEFAULT FALSE;
+    DECLARE elapsed_work_time FLOAT DEFAULT 0;
 
-	CASE @update_type
-		WHEN "start" THEN
-			call p_update_running_task(data);
+    SET update_type = JSON_UNQUOTE(JSON_EXTRACT(data, '$.update_type'));
+    SET task_id = JSON_EXTRACT(data, '$.item_id');
+    SET user_login_id = JSON_EXTRACT(data, '$.user_login_id');
 
-			update task set started_dtm = now(), starting_user = @user_login_id where task_id = @task_id;
-			insert into task_user (task_id, user_login_id, start_assignment_dtm) values (@task_id, @user_login_id, now());
-			insert into work_log (task_id, user_login_id, started_work_dtm) values (@task_id, @user_login_id, now());
-		WHEN "pause" THEN
-			update task set paused_dtm = now()
-            where task_id = @task_id;
-            
-            update work_log set stopped_work_dtm = now()
-            where task_id = @task_id
-            and stopped_work_dtm Is Null;
-		WHEN "resume" THEN
-			call p_update_running_task(data);
+    CASE update_type
+        WHEN 'start' THEN
+            CALL p_update_running_task(data);
 
-			update task set paused_dtm = null
-            where task_id = @task_id;
+            UPDATE task
+            SET started_dtm = NOW(), starting_user = user_login_id
+            WHERE task.task_id = task_id;
+            INSERT INTO task_user (task_id, user_login_id, start_assignment_dtm) VALUES (task_id, user_login_id, NOW());
+            INSERT INTO work_log (task_id, user_login_id, started_work_dtm) VALUES (task_id, user_login_id, NOW());
+        WHEN 'pause' THEN
+            UPDATE task
+            SET paused_dtm = NOW()
+            WHERE task.task_id = task_id;
 
-			insert into work_log (task_id, user_login_id, started_work_dtm) values (@task_id, @user_login_id, now());
-		WHEN "reassign" THEN
-			call p_reassign_task_user(data);
-		WHEN "complete" THEN
-			update task set paused_dtm = null, completed_dtm = now(), completing_user = @user_login_id where task_id = @task_id;
+            UPDATE work_log
+            SET stopped_work_dtm = NOW()
+            WHERE work_log.task_id = task_id
+            AND stopped_work_dtm IS NULL;
+        WHEN 'resume' THEN
+            CALL p_update_running_task(data);
 
-            update work_log set stopped_work_dtm = now()
-            where task_id = @task_id
-            and stopped_work_dtm Is Null;
-		WHEN "cancel" THEN
-			update task set paused_dtm = null, canceled_dtm = now(), canceling_user = @user_login_id where task_id = @task_id;
+            UPDATE task
+            SET paused_dtm = NULL
+            WHERE task.task_id = task_id;
 
-            update work_log set stopped_work_dtm = now()
-            where task_id = @task_id
-            and stopped_work_dtm Is Null;
-	END CASE;
+            INSERT INTO work_log (task_id, user_login_id, started_work_dtm) VALUES (task_id, user_login_id, NOW());
+        WHEN 'reassign' THEN
+            CALL p_reassign_task_user(data);
+        WHEN 'complete' THEN
+            UPDATE task
+            SET paused_dtm = NULL, completed_dtm = NOW(), completing_user = user_login_id
+            WHERE task.task_id = task_id;
 
-	CALL p_get_user_working_status_today(
-		@user_login_id,
-		@user_working,
-		@elapsed_work_time
-	);
-	select @user_working as user_working, @elapsed_work_time as elapsed_work_time;
+            UPDATE work_log
+            SET stopped_work_dtm = NOW()
+            WHERE work_log.task_id = task_id
+            AND stopped_work_dtm IS NULL;
+        WHEN 'cancel' THEN
+            UPDATE task
+            SET paused_dtm = NULL, canceled_dtm = NOW(), canceling_user = user_login_id
+            WHERE task.task_id = task_id;
+
+            UPDATE work_log
+            SET stopped_work_dtm = NOW()
+            WHERE work_log.task_id = task_id
+            AND stopped_work_dtm IS NULL;
+        ELSE
+            SET error_message = CONCAT(
+                'Unsupported update_type in p_update_task: ',
+                COALESCE(update_type, 'NULL')
+            );
+
+            SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = error_message;
+    END CASE;
+
+    CALL p_get_user_working_status_today(
+        user_login_id,
+        user_working,
+        elapsed_work_time
+    );
+    SELECT user_working AS user_working, elapsed_work_time AS elapsed_work_time;
 END //
 
 DELIMITER ;

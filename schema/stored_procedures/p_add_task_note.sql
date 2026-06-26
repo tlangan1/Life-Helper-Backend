@@ -2,25 +2,34 @@ DROP PROCEDURE IF exists p_add_task_note;
 
 DELIMITER //
 CREATE PROCEDURE p_add_task_note(IN data JSON)
-	BEGIN
-	DECLARE EXIT HANDLER FOR SQLEXCEPTION
-		BEGIN
-            -- I believe this is the correct way to guarantee all transactions are resolved
-            -- with either a commit or rollback as this handler catches all SQL exceptions.
-			GET STACKED DIAGNOSTICS CONDITION 1 @sqlstate = RETURNED_SQLSTATE, 
-				@errno = MYSQL_ERRNO, @text = MESSAGE_TEXT;
-            rollback;
+BEGIN
+    DECLARE local_sqlstate CHAR(5) DEFAULT '00000';
+    DECLARE local_errno INT DEFAULT 0;
+    DECLARE local_error_text TEXT DEFAULT '';
+    DECLARE local_error_information JSON DEFAULT NULL;
+    DECLARE local_params JSON DEFAULT NULL;
 
-            -- Always make sure the rollback proceeds the error logging.
-            -- Otherwise, the error logging will also be rolled back.
-            SET @error_information = JSON_OBJECT('error_number', @errno, 'sql_state', @sqlstate, 'error_text', @text);
-			SET @params = JSON_OBJECT('sp_name', 'p_add_task_note', 'error_information', @error_information, 'additional_information', data);
-			call p_handle_db_error(@params);
-        END;
-	START TRANSACTION;
-	insert into note (note) values (JSON_UNQUOTE(JSON_EXTRACT(data, '$.note_text')));
-	insert into task_note (task_id, note_id) values (JSON_EXTRACT(data, '$.parent_id'), LAST_INSERT_ID());
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        -- I believe this is the correct way to guarantee all transactions are resolved
+        -- with either a commit or rollback as this handler catches all SQL exceptions.
+        GET STACKED DIAGNOSTICS CONDITION 1
+            local_sqlstate = RETURNED_SQLSTATE,
+            local_errno = MYSQL_ERRNO,
+            local_error_text = MESSAGE_TEXT;
+        ROLLBACK;
+
+        -- Always make sure the rollback proceeds the error logging.
+        -- Otherwise, the error logging will also be rolled back.
+        SET local_error_information = JSON_OBJECT('error_number', local_errno, 'sql_state', local_sqlstate, 'error_text', local_error_text);
+        SET local_params = JSON_OBJECT('sp_name', 'p_add_task_note', 'error_information', local_error_information, 'additional_information', data);
+        CALL p_handle_db_error(local_params);
+    END;
+
+    START TRANSACTION;
+    INSERT INTO note (note) VALUES (JSON_UNQUOTE(JSON_EXTRACT(data, '$.note_text')));
+    INSERT INTO task_note (task_id, note_id) VALUES (JSON_EXTRACT(data, '$.parent_id'), LAST_INSERT_ID());
     COMMIT;
-	END //
+END //
 
 DELIMITER ;

@@ -22,6 +22,7 @@ CREATE PROCEDURE p_create_table(IN t_name VARCHAR(50), IN preserve_data bool)
         
 		SELECT true into target_table_exists FROM information_schema.tables WHERE table_schema = database() and table_name = t_name ;
         
+	    -- See note in p_get_items.sql regarding the use of a user/session variable for the PREPARE statement.
 		-- drop table if exists t_objective;
        	SET @SQL = CONCAT('drop table if exists t_', t_name);
 		PREPARE prepared_statement FROM @SQL;

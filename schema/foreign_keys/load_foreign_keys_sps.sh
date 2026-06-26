@@ -1,3 +1,5 @@
+#!/usr/bin/env bash
+
 # name: load_foreign_keys_sps.sh
 #
 # to execute the script run ./load_foreign_keys_sps.sh <password> <schema>

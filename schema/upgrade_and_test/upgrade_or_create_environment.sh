@@ -1,3 +1,5 @@
+#!/usr/bin/env bash
+
 # name: upgrade_or_create_environment.sh
 #
 # Use: ./upgrade_or_create_environment.sh <password> <schema>

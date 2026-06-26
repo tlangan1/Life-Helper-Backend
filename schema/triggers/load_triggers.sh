@@ -1,3 +1,5 @@
+#!/usr/bin/env bash
+
 # name: load_triggers.sh
 #
 # to execute the script run ./load_triggers.sh -UnderAWhiteSky1 test_life_helper

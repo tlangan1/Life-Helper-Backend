@@ -1,3 +1,5 @@
+#!/usr/bin/env bash
+
 # name: load_migration_sps.sh
 #
 # to execute the script run ./load_migration_sps.sh -UnderAWhiteSky1 test_life_helper

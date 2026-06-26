@@ -3,15 +3,17 @@ DROP PROCEDURE IF exists p_search_items;
 DELIMITER //
 CREATE PROCEDURE p_search_items(IN data JSON)
 BEGIN
-    DECLARE v_search_text VARCHAR(1000);
-    DECLARE v_search_locations JSON;
+    DECLARE v_search_text VARCHAR(1000) DEFAULT '';
+    DECLARE v_search_locations JSON DEFAULT NULL;
     DECLARE v_entity_count INT DEFAULT 0;
     DECLARE v_entity_index INT DEFAULT 0;
     DECLARE v_column_count INT DEFAULT 0;
     DECLARE v_column_index INT DEFAULT 1;
-    DECLARE v_entity_name VARCHAR(64);
-    DECLARE v_column_name VARCHAR(64);
-    DECLARE v_id_column VARCHAR(80);
+    DECLARE v_entity_name VARCHAR(64) DEFAULT '';
+    DECLARE v_column_name VARCHAR(64) DEFAULT '';
+    DECLARE v_id_column VARCHAR(80) DEFAULT '';
+    DECLARE v_search_pattern VARCHAR(1000) DEFAULT '';
+    DECLARE v_sql TEXT DEFAULT '';
 
     SET v_search_text = JSON_UNQUOTE(JSON_EXTRACT(data, '$.search_text'));
     SET v_search_locations = JSON_EXTRACT(data, '$.search_locations');
@@ -36,7 +38,7 @@ BEGIN
     IF v_search_text IS NULL OR v_search_text = '' OR v_search_locations IS NULL THEN
         SELECT * FROM t_search_results;
     ELSE
-        SET @search_pattern = CONCAT('%', v_search_text, '%');
+        SET v_search_pattern = CONCAT('%', v_search_text, '%');
         SET v_entity_count = JSON_LENGTH(v_search_locations);
 
         WHILE v_entity_index < v_entity_count DO
@@ -51,15 +53,18 @@ BEGIN
                     SET v_column_name = JSON_UNQUOTE(JSON_EXTRACT(v_search_locations, CONCAT('$[', v_entity_index, '][', v_column_index, ']')));
 
                     IF v_column_name REGEXP '^[a-z_]+$' THEN
-                        SET @sql = CONCAT(
+                        SET v_sql = CONCAT(
                             'INSERT INTO t_search_results (entity_name, item_id, matched_column, matched_text) ',
                             'SELECT ''', v_entity_name, ''', ', v_id_column, ', ''', v_column_name, ''', ', v_column_name, ' ',
                             'FROM ', v_entity_name, ' ',
                             'WHERE ', v_column_name, ' LIKE ?'
                         );
 
-                        PREPARE stmt FROM @sql;
-                        EXECUTE stmt USING @search_pattern;
+                        -- See note in p_get_items.sql regarding the use of a user/session variable for the PREPARE statement.
+                        SET @v_sql = v_sql;
+                        SET @v_search_pattern = v_search_pattern;
+                        PREPARE stmt FROM @v_sql;
+                        EXECUTE stmt USING @v_search_pattern;
                         DEALLOCATE PREPARE stmt;
                     END IF;
 

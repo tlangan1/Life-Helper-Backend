@@ -8,6 +8,8 @@ ON goal FOR EACH ROW
 	BEGIN
     DECLARE done BOOL DEFAULT false;
     DECLARE id int;
+    DECLARE local_goal_id BIGINT DEFAULT NULL;
+    DECLARE local_open_goal_count INT DEFAULT 0;
 	declare cur_objectives CURSOR for Select o.objective_id from objective o
     inner join objective_goal og on o.objective_id = og.objective_id and og.goal_id = OLD.goal_id;
 	-- declare NOT FOUND handler
@@ -19,7 +21,7 @@ ON goal FOR EACH ROW
     drop temporary table if exists trigger_goal_update_temp;
     
     -- Since goal_id never changes once a goal is created then OLD.goal_id = NEW.goal_id
-    set @goal_id = OLD.goal_id;
+    SET local_goal_id = OLD.goal_id;
 
     IF OLD.started_dtm is null AND NEW.started_dtm is not null THEN
 		-- This logic enforces the integrity of the data. It ensures
@@ -36,7 +38,7 @@ ON goal FOR EACH ROW
         
 		Create temporary table trigger_goal_update_temp select o.objective_id from objective_goal og
         inner join objective o on og.objective_id = o.objective_id
-		where og.goal_id = @goal_id
+		where og.goal_id = local_goal_id
         and o.started_dtm Is Null;
 
 		update objective set started_dtm = now() where objective_id in (select objective_id from trigger_goal_update_temp);
@@ -61,12 +63,12 @@ ON goal FOR EACH ROW
 		
 		FETCH cur_objectives into id;
 		WHILE Not done DO
-			select count(*) into @open_goal_count from objective_goal og inner join goal g on og.goal_id = g.goal_id
+			select count(*) into local_open_goal_count from objective_goal og inner join goal g on og.goal_id = g.goal_id
 			where og.objective_id = id
             and   g.completed_dtm Is Null
 			and   g.canceled_dtm Is Null;
 			
-			IF @open_goal_count = 0 THEN
+			IF local_open_goal_count = 0 THEN
 				update objective set completed_dtm = now() where objective_id = id;
 			END IF;
 			
@@ -123,7 +125,7 @@ ON goal FOR EACH ROW
 		
 		FETCH cur_objectives into id;
 		WHILE Not done DO
-			select count(*) into @open_goal_count from objective_goal og inner join goal g on og.goal_id = g.goal_id
+			select count(*) into local_open_goal_count from objective_goal og inner join goal g on og.goal_id = g.goal_id
 			where og.objective_id = id
             and   g.completed_dtm Is Null
 			and   g.canceled_dtm Is Null;
@@ -132,7 +134,7 @@ ON goal FOR EACH ROW
 			where og.objective_id = id
 			and   g.completed_dtm Is Not Null;
 			
-			IF @open_goal_count = 0 THEN
+			IF local_open_goal_count = 0 THEN
 				IF @completed_goal_count > 0 THEN
 					update objective set completed_dtm = now() where objective_id = id;
 				ELSE

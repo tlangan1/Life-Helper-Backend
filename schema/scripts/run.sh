@@ -1,5 +1,7 @@
 
-# to execute the script run ./run.sh $1 $2 $3
+#!/usr/bin/env bash
+
+# to execute the script run ./run.sh $1 $2 $3 $4
 
 # Pass the password as the first argument
 # Pass the user name as the second argument

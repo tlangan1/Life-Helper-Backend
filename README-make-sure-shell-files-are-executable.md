@@ -5,12 +5,12 @@ GitHub Copilot: Git can track the executable bit, and that is the key to making 
 Do this once per script, then commit it:
 
 1. Set execute on tracked scripts
-   chmod +x run.sh run-old.sh
+   chmod +x run.sh
    (or all at once)
    find . -type f -name "\*.sh" -exec chmod +x {} \;
 
 2. Stage mode changes explicitly (most reliable)
-   git add --chmod=+x run.sh run-old.sh
+   git add --chmod=+x run.sh
    (or for all tracked .sh files)
    git ls-files "\*.sh" | xargs git add --chmod=+x
 

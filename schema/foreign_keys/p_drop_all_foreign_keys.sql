@@ -21,6 +21,7 @@ create procedure p_drop_all_foreign_keys()
     
 	FETCH cur_foreign_keys into t_name, fk_name;
     WHILE Not done DO
+	    -- See note in p_get_items.sql regarding the use of a user/session variable for the PREPARE statement.
 		SET @drop_fkSQL = CONCAT('alter table ', t_name, ' drop foreign key ', fk_name);
 
 		PREPARE prepared_statement FROM @drop_fkSQL;
