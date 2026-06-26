@@ -11,6 +11,7 @@
   - [Potential Future Behavior](#potential-future-behavior)
 - [Development Workflow](#development-workflow)
   - [Production-like Local Setup](#production-like-local-setup)
+  - [Production-like Local Launch](#production-like-local-launch)
   - [Database Upgrade Lifecycle](#database-upgrade-lifecycle)
   - [Production Schema Upgrade](#production-schema-upgrade)
 - [Architecture](#architecture)
@@ -132,23 +133,23 @@ cd ../..
 cd "Life Helper Docs and Schema"
 ```
 
-After the clones are created:
+After the clones are created run the scripts in the next section, `Production-like Local Launch`. The first script does the following:
 
-1. Copy the `certs` directory into `Production-Clones/Express-Server` so certificates are not stored in GitHub.
-2. In `Production-Clones/Express-Server`, run:
+- `Production-Clones/Express-Server`: Get a copy of the `cert` directory. This requirement is motivated by the desire to avoid storing certificates on GitHub. Ensure the prod.port value in `vite.config.js`is `3003`. Run `npm run prod_debug`.
+- `Production-Clones/Life-Helper`: Run `npm run dev`.
 
-   ```bash
-   npm run prod_debug
-   ```
+### Production-like Local Launch
 
-3. In `Production-Clones/Life-Helper`, ensure `vite.config.js` points to port `3002`, then run:
+Run [launch-production-like-local.sh](launch-production-like-local.sh) from this directory. It opens external terminal windows outside VS Code and starts both production-like local processes there.
 
-   ```bash
-   npm run dev
-   ```
+```bash
+./launch-production-like-local.sh
+```
 
-4. Use the `no_debug` launch for the production-like front end if you also need to debug the development version.
-5. Open the application at `https://192.168.1.10:3002/default-view`.
+The launcher does the following in separate terminal windows:
+
+- `Production-Clones/Express-Server`: copies the `cert` directory, updates the prod port to `3003`, and runs `npm run prod_no_debug`.
+- `Production-Clones/Life-Helper`: runs `npm run dev`.
 
 ### Database Upgrade Lifecycle
 
@@ -192,11 +193,12 @@ cd upgrade_and_test
 ```
 
 To create an empty `life_helper` schema from the scripts and run only the existing tests:
+Do not make the following code block executable by placing the word "bash" after the back ticks. We do not want to inadvertently delete production data.
 
-```bash
+```
 cd schema
 cd upgrade_and_test
-./run_tests.sh -UnderSky1 test_life_helper do_not_run_new_tests
+./run_tests.sh -UnderSky1 life_helper do_not_run_new_tests
 ```
 
 After the schema and tests pass, point the data server at `test_life_helper` to observe application behavior against the new schema.
@@ -307,6 +309,19 @@ graph TD;
     D -- receive push subscriptions from database --> E[<h2>Web Server</h2>];
     E -- For each subscription push update to capability url --> F[<h2>Push Service Used By Browser</h2>];
     F -- Each web push goes to a browser <br /> which is passed to a service worker --> A
+```
+
+### Sample syntax for use with MySQL
+
+```
+CALL p_get_items(
+'goals',
+'{"parent_id":1,"completed_items":"no","started_items":"either","canceled_items":"no","sort":"item_name","direction":"asc"}'
+);
+
+call p_get_items("user_working_status_today", '{"user_login_id": 4}');
+
+CALL p_update_item('task', '{"item_id":95,"user_login_id":4,"update_type":"pause"}');
 ```
 
 ## Testing
