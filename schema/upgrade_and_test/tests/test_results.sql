@@ -1,1 +1,1 @@
-select * from test_results;
+select test_results_line, created_dtm from test_results;

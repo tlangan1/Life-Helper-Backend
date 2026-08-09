@@ -1,0 +1,105 @@
+
+To test a MySQL database using the mysql2 client in Vitest, you should use connection pools to handle queries.
+Here is a complete setup for integration testing, which includes configuring a separate test environment, preventing connection leaks, and resetting your data between tests.
+## 1. Configure Your Test Environment Variables
+Create a .env.test file to target a dedicated local or Docker testing database. Never use your development or production database for tests. [1] 
+
+# .env.test
+DB_HOST=localhost
+DB_USER=root
+DB_PASSWORD=secret
+DB_NAME=my_app_test
+
+## 2. Isolate Your Connection Logic
+Ensure your database connection module exports a pool instance. This makes it easy to close all active open sockets gracefully when Vitest completes.
+
+// src/database.tsimport mysql from 'mysql2/promise'import dotenv from 'dotenv'
+// Load test variables if running under Vitestif (process.env.NODE_ENV === 'test') {
+  dotenv.config({ path: '.env.test' })
+} else {
+  dotenv.config()
+}
+export const pool = mysql.createPool({
+  host: process.env.DB_HOST,
+  user: process.env.DB_USER,
+  password: process.env.DB_PASSWORD,
+  database: process.env.DB_NAME,
+  waitForConnections: true,
+  connectionLimit: 10,
+})
+
+## 3. Prevent Race Conditions in vitest.config.ts
+MySQL configurations require sequential processing during tests to avoid cross-test table pollution. Configure Vitest to use a single thread for database testing. [2] 
+
+// vitest.config.tsimport { defineConfig } from 'vitest/config'
+export default defineConfig({
+  test: {
+    include: ['tests/**/*.test.ts'],
+    poolOptions: {
+      threads: {
+        singleThread: true, // Prevents tests from executing queries concurrently
+      },
+    },
+    setupFiles: ['./tests/setup-db.ts'],
+  },
+})
+
+## 4. Create the Lifecycle Setup Script
+This setup script truncates target tables before each individual test block so every test starts with an empty, predictable database state. It also closes the pool connection to prevent Vitest from hanging.
+
+// tests/setup-db.tsimport { beforeEach, afterAll } from 'vitest'import { pool } from '../src/database'
+
+beforeEach(async () => {
+  // Disable foreign key checks temporarily to clear data without dropping tables
+  await pool.query('SET FOREIGN_KEY_CHECKS = 0')
+  
+  // Truncate tables you plan to interact with
+  await pool.query('TRUNCATE TABLE users')
+  
+  await pool.query('SET FOREIGN_KEY_CHECKS = 1')
+})
+
+afterAll(async () => {
+  // Closes all idle connections in the pool so Vitest can exit cleanly
+  await pool.end()
+})
+
+## 5. Write the Database Integration Test
+Now you can safely test operations that execute raw queries or use query helpers.
+
+// tests/users.test.tsimport { expect, test } from 'vitest'import { pool } from '../src/database'
+// The functions under testasync function createUser(name: string, email: string) {
+  const [result] = await pool.query(
+    'INSERT INTO users (name, email) VALUES (?, ?)',
+    [name, email]
+  )
+  return (result as any).insertId
+}
+async function getUserByEmail(email: string) {
+  const [rows] = await pool.query(
+    'SELECT * FROM users WHERE email = ?',
+    [email]
+  )
+  return (rows as any[])[0]
+}
+// The test block
+test('should insert and fetch a user from MySQL', async () => {
+  const email = 'test@example.com'
+  
+  const userId = await createUser('John Doe', email)
+  const user = await getUserByEmail(email)
+
+  expect(userId).toBeGreaterThan(0)
+  expect(user).toBeDefined()
+  expect(user.name).toBe('John Doe')
+})
+
+If you are stuck on managing your schema or continuous integration pipelines, let me know:
+
+* How are you initializing your table schemas before running the tests? (e.g., executing a .sql file script, running third-party migrations, or spinning it up manually?)
+* Are you running your local testing MySQL instance inside a Docker container?
+
+I can help you build an automated schema synchronization workflow or a custom globalSetup script.
+
+[1] [https://circleci.com](https://circleci.com/blog/relational-db-testing/)
+[2] [https://qxf2.com](https://qxf2.com/blog/mysql-query-execution/)

@@ -1,3 +1,5 @@
+#!/usr/bin/env bash
+
 # name: load_stored_procedures.sh
 #
 # to execute the script run ./load_stored_procedures.sh -UnderAWhiteSky1 test_life_helper

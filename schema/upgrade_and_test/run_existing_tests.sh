@@ -1,3 +1,5 @@
+#!/usr/bin/env bash
+
 # to execute the script run ./run_existing_tests.sh -UnderAWhiteSky1 test_life_helper
 # The ./ is important
 
@@ -18,3 +20,7 @@ mysqlsh --mysqlx -u tlangan -p$1 -h localhost -P 33060 --schema $2 --file tests/
 mysqlsh --mysqlx -u tlangan -p$1 -h localhost -P 33060 --schema $2 --file tests/run_test_script_3.sql || { echo "Error running run_test_script_3.sql"; exit 1; }
 
 mysqlsh --mysqlx -u tlangan -p$1 -h localhost -P 33060 --schema $2 --file tests/run_test_script_4.sql || { echo "Error running run_test_script_4.sql"; exit 1; }
+
+mysqlsh --mysqlx -u tlangan -p$1 -h localhost -P 33060 --schema $2 --file tests/run_test_script_5.sql || { echo "Error running run_test_script_5.sql"; exit 1; }
+
+mysqlsh --mysqlx -u tlangan -p$1 -h localhost -P 33060 --schema $2 --file tests/run_test_script_6.sql || { echo "Error running run_test_script_6.sql"; exit 1; }

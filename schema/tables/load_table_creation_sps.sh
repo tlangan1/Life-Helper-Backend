@@ -1,3 +1,5 @@
+#!/usr/bin/env bash
+
 # name: load_table_creation_sps.sh
 #
 # to execute the script run ./load_table_creation_sps.sh -UnderAWhiteSky1 <database>

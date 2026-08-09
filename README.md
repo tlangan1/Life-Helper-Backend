@@ -239,6 +239,10 @@ The application uses:
 
 ### Database
 
+#### Notes:
+
+- On 8/8/2026, I recognized that the use of MySQL session/user variables, the @ variables, was causing some issues. I converted all such variables to local variables, DECLARE variables, with the exception of a few that needed to be retained because of the "Prepare statement" requirements. See p_get_items for an explanation of this.
+
 #### Tables
 
 - Core: `goal`, `goal_task`, `objective`, `objective_goal`, `task`
@@ -325,6 +329,8 @@ CALL p_update_item('task', '{"item_id":95,"user_login_id":4,"update_type":"pause
 ```
 
 ## Testing
+
+See database-testing-using-vitest for a modern approach to database testing using Vitest.
 
 As of `1/16/2025`, the available documented tests are:
 

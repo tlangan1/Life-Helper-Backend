@@ -1,3 +1,5 @@
+#!/usr/bin/env bash
+
 # To execute the baseline tests run ./run_tests.sh -UnderAWhiteSky1 test_life_helper do_not_run_new_tests
 # To execute any new tests on the schema changes run ./run_tests.sh -UnderAWhiteSky1 test_life_helper run_new_tests
 # The ./ is important

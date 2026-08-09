@@ -48,11 +48,14 @@ if [[ ! -d "${cert_source}" ]]; then
   exit 1
 fi
 
+# The sed commands below change the port number from 3001 to 3003 for the Express server and from 3000 to 3002 for the Life Helper app,
+# allowing them to run simultaneously with the dev versions of the apps. That is, this allows me to use the Life Helper app in production-like mode
+# while also running the dev version of the app for development purposes.
 express_command=$(cat <<EOF
 set -euo pipefail
 cd "${express_server_dir}"
 cp -r "${cert_source}" .
-sed -i '/"prod": {/,/}/{s/"port":[[:space:]]*3001/"port": 3003/}' config.json
+sed -i '/"prod": {/,/}/{s/"port":[[:space:]]*3001/"port": 3003/}' config.js
 npm run prod_no_debug
 EOF
 )

@@ -10,7 +10,7 @@ create procedure p_search_for_dependencies(IN pattern varchar(100))
 		AND ROUTINE_SCHEMA = ', "'", database(), "'",
 		' AND ROUTINE_DEFINITION LIKE ', "'%", pattern, "%'");
         
-	-- select @dependencySQL;
+    -- See note in p_get_items.sql regarding the use of a user/session variable for the PREPARE statement.
 	PREPARE prepared_statement FROM @dependencySQL;
 	EXECUTE prepared_statement;
 	DEALLOCATE PREPARE prepared_statement;

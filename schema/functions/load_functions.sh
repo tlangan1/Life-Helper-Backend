@@ -1,3 +1,5 @@
+#!/usr/bin/env bash
+
 # name: load_functions.sh
 #
 # to execute the script run ./load_functions.sh -UnderAWhiteSky1 test_life_helper
